@@ -29,8 +29,9 @@ function mk7(r){const ch=sh([r[1],...pick(RELS.filter(x=>x[0]!==r[0]).map(x=>x[1
  return{n:'⑦',w:r[1],q:`「<b>${r[0]}</b>」から派生した（関連する）語は？`,ch,a:ch.indexOf(r[1]),e:`${r[0]} → <b>${r[1]}</b>：${r[2]}`}}
 function fix5(q,w){q.ch=['○ 正しい','× 誤り'];q.a=w.pt[1]?0:1;return q}
 function home(){const nm=Object.keys(st.miss||{}).length;
- app.innerHTML=`<h1>古文単語ドリル<small>頻出語112｜動詞（${WORDS.length}語）</small></h1><div class="menu">${MODES.slice(0,7).map((m,i)=>{const s=st[i]||{ok:0,ng:0},t=s.ok+s.ng;return`<button class="card" data-m="${i}"><b>${m[0]}</b><span>${m[1]}</span><em>${t?`正答率 ${Math.round(100*s.ok/t)}%（${t}問）`:'未挑戦'}</em></button>`}).join('')}<button class="card" id="rv" ${nm?'':'disabled'}><b>⑧間違えた問題を復習</b><span>これまでに間違えた語だけを出題（正解すると一覧から消えます）</span><em>${nm?nm+'問が復習待ち':'復習する問題はありません'}</em></button></div><p class="foot"><a href="#" id="rs">記録をリセット</a></p>`;
+ app.innerHTML=`<h1>古文単語ドリル<small>頻出語112｜動詞（${WORDS.length}語）</small></h1><div class="menu">${MODES.slice(0,7).map((m,i)=>{const s=st[i]||{ok:0,ng:0},t=s.ok+s.ng;return`<button class="card" data-m="${i}"><b>${m[0]}</b><span>${m[1]}</span><em>${t?`正答率 ${Math.round(100*s.ok/t)}%（${t}問）`:'未挑戦'}</em></button>`}).join('')}<button class="card" id="rv" ${nm?'':'disabled'}><b>⑧間違えた問題を復習</b><span>これまでに間違えた語だけを出題（正解すると一覧から消えます）</span><em>${nm?nm+'問が復習待ち':'復習する問題はありません'}</em></button></div><p class="foot"><a href="#" id="rs">記録をリセット</a>　<a href="#" id="fxb">演出：${FX.on()?'オン':'オフ'}</a></p>`;
  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>quiz(+b.dataset.m));$('#rv').onclick=()=>quiz(7,1);
+ $('#fxb').onclick=e=>{e.preventDefault();FX.toggle();home();if(FX.on())FX.pop('🎉 演出オン！')};
  $('#rs').onclick=e=>{e.preventDefault();if(confirm('記録を消しますか？')){st={};save();home()}};
 }
 function quiz(mode,rv){
@@ -39,10 +40,10 @@ function quiz(mode,rv){
   $('#bk').onclick=e=>{e.preventDefault();home()};
   app.querySelectorAll('.ch button').forEach(b=>b.onclick=()=>{const j=+b.dataset.j,good=j===q.a;
    app.querySelectorAll('.ch button').forEach((x,k)=>{x.disabled=true;if(k===q.a)x.classList.add('ok');else if(k===j)x.classList.add('ng')});
-   const qm=q.m??mode,s=st[qm]=st[qm]||{ok:0,ng:0},kk=`${qm}:${q.n}`;st.miss=st.miss||{};good?(s.ok++,ok++,delete st.miss[kk]):(s.ng++,ng.push(q),qm<5&&(st.miss[kk]=1));save();
+   const qm=q.m??mode,s=st[qm]=st[qm]||{ok:0,ng:0},kk=`${qm}:${q.n}`;st.miss=st.miss||{};good?(s.ok++,ok++,delete st.miss[kk]):(s.ng++,ng.push(q),qm<5&&(st.miss[kk]=1));save();FX.cheer(good);
    $('#fb').innerHTML=`<div class="exp ${good?'g':'b'}"><b>${good?'正解！':'不正解'}</b><br>${good?'':dif(q,j)}${q.e}</div><button class="next">${i+1<qs.length?'次へ':'結果を見る'}</button>`;
    $('.next').onclick=()=>{++i<qs.length?show():end()}})};
- const end=()=>{app.innerHTML=`<h1>結果<small>${MODES[mode][0]}</small></h1><p class="score">${ok} / ${qs.length}</p>${rv?`<p style="text-align:center">復習待ち：あと ${Object.keys(st.miss||{}).length} 問</p>`:''}${ng.length?`<h2>間違えた問題</h2>${ng.map(q=>`<div class="rv"><b>${q.n} ${q.w}</b><br>${q.e}</div>`).join('')}`:'<p>全問正解です！</p>'}<div class="row"><button class="card" id="again">もう一度</button><button class="card" id="hm">ホームへ</button></div>`;$('#again').onclick=()=>quiz(mode,rv);$('#hm').onclick=home};
+ const end=()=>{if(ok===qs.length&&qs.length>=5)setTimeout(()=>FX.big('🎊 全問正解！おめでとう！'),250);app.innerHTML=`<h1>結果<small>${MODES[mode][0]}</small></h1><p class="score">${ok} / ${qs.length}</p>${rv?`<p style="text-align:center">復習待ち：あと ${Object.keys(st.miss||{}).length} 問</p>`:''}${ng.length?`<h2>間違えた問題</h2>${ng.map(q=>`<div class="rv"><b>${q.n} ${q.w}</b><br>${q.e}</div>`).join('')}`:'<p>全問正解です！</p>'}<div class="row"><button class="card" id="again">もう一度</button><button class="card" id="hm">ホームへ</button></div>`;$('#again').onclick=()=>quiz(mode,rv);$('#hm').onclick=home};
  qs.length?show():home();
 }
 home();

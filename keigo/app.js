@@ -66,7 +66,7 @@ function home(){
  <h2>種類をえらぶ</h2><div class="grid">${MODES.map(t=>{const s=stat(ofType(t).map(q=>q.id));
   return `<button class="card" data-go="${t}"><span class="ic">${T[t].ic}</span><span class="tx"><b>${T[t].name}</b><small>${T[t].desc}</small>
   <span class="n">${s.m} / ${s.n} 習得</span><span class="bar"><i style="width:${s.m/s.n*100}%"></i></span></span></button>`}).join('')}</div>
- <div class="tools"><button class="btn" id="exp">記録を書き出す</button><button class="btn" id="imp">記録を読み込む</button><button class="btn" id="rst">記録をリセット</button></div>
+ <div class="tools"><button class="btn" id="exp">記録を書き出す</button><button class="btn" id="imp">記録を読み込む</button><button class="btn" id="rst">記録をリセット</button><button class="btn" id="fxb">演出：${FX.on()?'オン':'オフ'}</button></div>
  <div id="bk" hidden><div id="bkh" class="sub"></div><textarea id="bkt" rows="4"></textarea><div class="tools"><button class="btn" id="bkok"></button><button class="btn" id="bkx">閉じる</button><span id="bkm"></span></div></div>
  <p class="foot">出典：敬語のまとめ（第6章 主な敬語一覧・再掲載18語）をもとに作成。2回続けて正解すると「習得」になります。</p>`;
  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>start(b.dataset.go));
@@ -123,7 +123,7 @@ function steps(q){
  next();
 }
 function answer(i){
- const c=run.cur;if(c.done)return;c.done=true;const q=c.q,ok=c.opts[i]===q.a;
+ const c=run.cur;if(c.done)return;c.done=true;const q=c.q,ok=c.opts[i]===q.a;FX.cheer(ok);
  const p=P[q.id]||{s:0,n:0,w:0};p.n++;if(ok){p.s++;p.last='ok';run.sc++}else{p.s=0;p.w++;p.last='ng';run.miss.push(q)}q.pick=c.opts[i];P[q.id]=p;setLS(KEY,P);
  document.querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true;if(c.opts[j]===q.a)b.classList.add('ok');else if(j===i)b.classList.add('ng')});
  $('fb').innerHTML=`<div class="fb ${ok?'ok':'ng'}"><b>${ok?'○ 正解！':'× 残念'}</b><div>${ok?'':'正解：<b>'+q.a+'</b><br>'}${ok?'':diffNote(q,q.pick)}${q.why}</div></div>
@@ -140,6 +140,7 @@ function result(){
  <p class="sub" id="pend">${(()=>{const w=ofType('wrong').length;return w?`復習待ち：あと${w}問`:'復習待ち：なし'})()}</p>
 <div class="row2">${run.t==='wrong'&&!ofType('wrong').length?'':`<button class="big" id="again">${run.t==='wrong'?'もう一度（次の復習へ）':'もう10問'}</button>`}${run.miss.length?'<button class="big ghost" id="redo">まちがえた問題をやり直す</button>':''}<button class="big ghost" id="hm">ホーム</button></div>`;
  if($('again'))$('again').onclick=()=>start(run.t);$('hm').onclick=home;
+ if(s===n&&n>=5)setTimeout(()=>FX.big('🎊 全問正解！おめでとう！'),250);
  if($('redo'))$('redo').onclick=()=>{const m=run.miss,t=run.t;run={t,qs:shuf(m),i:0,sc:0,miss:[]};show()};
  window.scrollTo(0,0);
 }
@@ -152,6 +153,7 @@ function backup(){
   if(m==='exp'){$('bkh').textContent='この文字列を全部コピーして、メモなどに保存してください。';$('bkt').value=b64e({app:'kobun-keigo',v:1,p:P});$('bkt').readOnly=true;$('bkok').textContent='コピーする';}
   else{$('bkh').textContent='書き出した文字列を貼り付けて「読み込む」を押してください。';$('bkt').value='';$('bkt').readOnly=false;$('bkok').textContent='読み込む';}};
  $('exp').onclick=()=>open('exp');$('imp').onclick=()=>open('imp');$('bkx').onclick=()=>{$('bk').hidden=true};
+ $('fxb').onclick=()=>{FX.toggle();home();if(FX.on())FX.pop('🎉 演出オン！')};
  $('rst').onclick=()=>{if(confirm('学習記録をすべて消します。よろしいですか？')){P={};setLS(KEY,P);home()}};
  $('bkok').onclick=async()=>{
   if(mode==='exp'){try{await navigator.clipboard.writeText($('bkt').value);$('bkm').textContent='コピーしました'}catch(e){$('bkt').select();$('bkm').textContent='選択しました。コピーしてください'}return}
